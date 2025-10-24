@@ -1,0 +1,84 @@
+--[[
+نموذج متقدم لـ FPS Booster لأغراض التحليل وبناء دفاعات (Anti-Exploit).
+الهدف: الهجوم على الخصائص الرسومية الأعمق والكائنات المستهلكة.
+--]]
+
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- 1. الهجوم على إعدادات الإضاءة والجو (Lighting & Atmosphere)
+pcall(function()
+    Lighting.GlobalShadows = false  -- إزالة الظلال العامة
+    Lighting.Technology = Enum.Technology.Compatibility -- التبديل إلى أبسط تقنية إضاءة
+    
+    -- إزالة الغلاف الجوي والضباب
+    for _, item in ipairs(Lighting:GetChildren()) do
+        if item:IsA("Atmosphere") or item:IsA("Fog") or item:IsA("PostEffect") then
+            item:Destroy()
+        end
+    end
+end)
+
+-- 2. إزالة الكائنات المستهلكة للأداء (Memory & Rendering Hogs)
+local TargetsToRemove = {
+    "ParticleEmitter", 
+    "Fire", 
+    "Smoke", 
+    "Decal",         -- إزالة الملصقات
+    "SpotLight",     -- إزالة مصادر الإضاءة الديناميكية
+    "PointLight",
+    "SurfaceGui",    -- واجهات المستخدم ثلاثية الأبعاد
+    "BlurEffect", 
+    "BloomEffect", 
+}
+
+local function AggressiveScanAndClean(parent)
+    for _, child in ipairs(parent:GetChildren()) do
+        
+        -- الحذف المباشر للكائنات المستهدفة
+        local isTarget = false
+        for _, targetClass in ipairs(TargetsToRemove) do
+            if child:IsA(targetClass) then
+                isTarget = true
+                break
+            end
+        end
+        if isTarget then
+            pcall(function() child:Destroy() end)
+            -- نمر إلى الكائن التالي بعد الحذف
+            continue 
+        end
+
+        -- الهجوم على خصائص الأجزاء المرئية
+        if child:IsA("BasePart") then
+            pcall(function() 
+                child.Material = Enum.Material.Plastic -- أبسط مادة
+                child.RenderFidelity = Enum.RenderFidelity.Performance -- أقل مستوى تفاصيل
+                if child.CastShadow then
+                    child.CastShadow = false -- إزالة الظلال الفردية
+                end
+            end)
+        end
+        
+        -- التكرار للتنظيف داخل المجموعات (Recursion)
+        if #child:GetChildren() > 0 then
+            AggressiveScanAndClean(child)
+        end
+    end
+end
+
+-- 3. حلقة التنفيذ الدوري (Persistent Execution)
+-- يجب أن يعمل السكريبت بشكل مستمر لضمان عدم إعادة إنشاء الكائنات المحذوفة
+RunService.Heartbeat:Connect(function()
+    -- التنظيف في بيئة العمل العامة
+    AggressiveScanAndClean(Workspace) 
+    -- التنظيف حول شخصية اللاعب (مثل تأثيرات الحركة، الأدوات)
+    if LocalPlayer.Character then
+        AggressiveScanAndClean(LocalPlayer.Character)
+    end
+end)
+
+print("Aggressive FPS Booster model loaded for advanced Anti-Exploit analysis.")
